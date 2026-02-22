@@ -1,13 +1,18 @@
-<ion-content fullscreen
+<ion-content
+  fullscreen
   (click)="toggleStartPause()"
   (pointerdown)="onPointerDown($event)"
-  (pointerup)="onPointerUp($event)">
+  (pointerup)="onPointerUp($event)"
+  >
+
   <div class="timer-container">
     <div class="main-timer">
       {{ mainDisplay }}
     </div>
+
     <div class="elapsed-timer">
       {{ elapsedDisplay }}
     </div>
   </div>
+
 </ion-content>

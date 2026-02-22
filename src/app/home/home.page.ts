@@ -16,7 +16,7 @@ import { IonContent } from '@ionic/angular/standalone';
 })
 export class HomePage implements OnDestroy {
 
-  setDuration = 60; // default 1 minute
+  setDuration = 10;
 
   isRunning = false;
   startTimestamp = 0;
@@ -26,7 +26,7 @@ export class HomePage implements OnDestroy {
   private audio = new Audio('assets/gong.mp3');
   private intervalId: any = null;
 
-  // swipe tracking
+  private startX = 0;
   private startY = 0;
 
   constructor(private cdr: ChangeDetectorRef, private ngZone: NgZone) {}
@@ -34,8 +34,7 @@ export class HomePage implements OnDestroy {
   get elapsedSeconds(): number {
     if (!this.isRunning) return this.pausedElapsed;
     return (
-      this.pausedElapsed +
-      Math.floor((Date.now() - this.startTimestamp) / 1000)
+      this.pausedElapsed + Math.floor((Date.now() - this.startTimestamp) / 1000)
     );
   }
 
@@ -43,18 +42,24 @@ export class HomePage implements OnDestroy {
     return this.setDuration - this.elapsedSeconds;
   }
 
-  get display(): string {
-    return this.formatTime(Math.max(0, this.remainingSeconds));
+  get mainDisplay(): string {
+    const s = this.remainingSeconds;
+    return s >= 0 ? this.formatTime(s) : `+${this.formatTime(-s)}`;
   }
 
+  get elapsedDisplay(): string {
+    return this.formatTime(this.elapsedSeconds);
+  }
 
   toggleStartPause() {
-    this.isRunning ? this.pause() : this.start();
+    if (this.isRunning) this.pause();
+    else this.start();
   }
 
-  private start() {
+  start() {
     this.isRunning = true;
     this.startTimestamp = Date.now();
+    this.gongPlayed = false;
 
     this.ngZone.runOutsideAngular(() => {
       this.intervalId = setInterval(() => {
@@ -70,58 +75,57 @@ export class HomePage implements OnDestroy {
     });
   }
 
-  private pause() {
+  pause() {
     this.pausedElapsed = this.elapsedSeconds;
     this.isRunning = false;
     clearInterval(this.intervalId);
     this.cdr.markForCheck();
   }
 
-
   onPointerDown(event: PointerEvent) {
+    this.startX = event.clientX;
     this.startY = event.clientY;
+    this.currentY = event.clientY;
+    this.swipeHandled = false;
+    
+    this.pressTimeout = setTimeout(() => {
+      this.pressTimeout = null;
+      this.swipeHandled = true;
+      this.reset();
+    }, 800);
   }
 
   onPointerUp(event: PointerEvent) {
-    if (this.isRunning) return; // no changes while running
+
+    if (this.isRunning) return;
 
     const deltaY = event.clientY - this.startY;
-
     if (Math.abs(deltaY) < 20) return;
 
-    const direction = deltaY < 0 ? 1 : -1; // swipe up = increase
-
+    const direction = deltaY < 0 ? 1 : -1;
     const width = window.innerWidth;
 
     if (event.clientX < width / 2) {
-      // LEFT SIDE → adjust minutes
       this.setDuration = Math.max(0, this.setDuration + direction * 60);
     } else {
-      // RIGHT SIDE → adjust seconds
-      let minutes = Math.floor(this.setDuration / 60);
-      let seconds = this.setDuration % 60;
+      // to adjast the second
+      let secs = this.setDuration % 60;
+      const mins = Math.floor(this.setDuration / 60);
 
-      seconds += direction * 10;
+      secs += direction * 10;
 
-      if (seconds >= 60) {
-        seconds -= 60;
-        minutes += 1;
-      }
+      if (secs >= 60) secs -= 60;
+      if (secs < 0) secs += 60;
 
-      if (seconds < 0) {
-        seconds += 60;
-        minutes = Math.max(0, minutes - 1);
-      }
-
-      this.setDuration = minutes * 60 + seconds;
+      this.setDuration = mins * 60 + secs;
     }
-
     this.cdr.markForCheck();
   }
 
   private formatTime(totalSeconds: number): string {
-    const minutes = Math.floor(totalSeconds / 60);
-    const seconds = totalSeconds % 60;
+    const s = Math.abs(Math.floor(totalSeconds));
+    const minutes = Math.floor(s / 60);
+    const seconds = s % 60;
     return `${this.pad(minutes)}:${this.pad(seconds)}`;
   }
 
