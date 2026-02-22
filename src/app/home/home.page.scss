@@ -1,0 +1,29 @@
+ion-content {
+  --overflow: hidden;
+  touch-action: none; 
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.timer-container {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+}
+
+.main-timer {
+  font-size: clamp(4rem, 20vw, 8rem);
+  font-weight: 200;
+  letter-spacing: 0.05em;
+  line-height: 1;
+}
+
+.elapsed-timer {
+  position: absolute;
+  bottom: 2rem;
+  font-size: clamp(1.2rem, 5vw, 2rem);
+  opacity: 0.45;
+  letter-spacing: 0.1em;
+}
